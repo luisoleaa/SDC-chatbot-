@@ -4,3 +4,5 @@ CLAUDE.md
 chroma_db/
 data/.cache/
 .venv/
+.env.local
+skipped_file.csv
