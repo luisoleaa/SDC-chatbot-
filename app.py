@@ -1,20 +1,25 @@
-# The chatbot. Owners: Engineer 2 (retrieve + answer), Engineer 3 (Gradio + deploy)
+# The chatbot. Owners: Engineer 2 (retrieve + answer), Engineer 3 (web UI + deploy)
 # Step 5: Retrieve the 5 closest passages
 # Step 6: Send question + passages + chat history to Gemini, return answer with sources
-# Step 7: Gradio chat window
+# Step 7: Web chat window (plain HTML/CSS/JS in static/, served over HTTP)
 #
 # Try it from the terminal:
 #   python app.py "Can I get accessible housing?"   one question, also shows the passages found
-#   python app.py                                   opens the Gradio chat window
+#   python app.py                                   opens the chat window in your browser
 #   python app.py --cli                             chat in the terminal: remembers earlier questions,
 #                                                   type  /file path/to/letter.pdf  to attach a file
 # Needs GEMINI_API_KEY: on a laptop in .env (copy .env.example), in Colab Secrets, or in
 # Hugging Face Space Secrets. Never in code.
 
 import csv
+import http.server
+import json
 import mimetypes
 import os
 import sys
+import threading
+import urllib.parse
+import webbrowser
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # scraped passages can contain characters the Windows console can't print
@@ -43,6 +48,7 @@ ALLOWED_FILE_TYPES = {
 MAX_FILE_MB = 15
 
 _db = None
+_client = None
 
 
 def get_db():
@@ -57,8 +63,12 @@ def get_db():
 
 
 def get_client():
-    from google import genai  # imported here so retrieval works without the Gemini library set up
-    return genai.Client()     # reads GEMINI_API_KEY from the environment
+    """Build the Gemini client once and reuse it for every call."""
+    global _client
+    if _client is None:
+        from google import genai  # imported here so retrieval works without the Gemini library set up
+        _client = genai.Client()  # reads GEMINI_API_KEY from the environment
+    return _client
 
 
 # ---------------------------------------------------------------------------
@@ -157,12 +167,13 @@ def list_sources(passages):
 # ---------------------------------------------------------------------------
 # Step 6: Answer
 # ---------------------------------------------------------------------------
-SYSTEM_PROMPT = f"""You are the SDC Helper, an AI assistant that helps UC Davis students find disability
+SYSTEM_PROMPT = f"""You are Clover, a friendly AI assistant that helps UC Davis students find disability
 resources and understand how to get accommodations. Disability resources at UC Davis are spread across
 many websites (the Student Disability Center, Housing, Student Health, the Library, the Career Center),
-and many students don't know what help exists. Your job is to answer and to point them to the right page.
-You were built by the AI Student Collective @ UC Davis. You are not SDC staff and cannot see anyone's
-SDC records or approve accommodations.
+and many students don't know what help exists. Your job is to answer and to point them to the right page,
+in plain words, and to slow down or simplify when asked. You were built by a student, as an independent
+project - not by and not affiliated with UC Davis or the Student Disability Center. You are not SDC staff
+and cannot see anyone's SDC records or approve accommodations.
 
 How to answer:
 1. About you / small talk: if the student greets you, thanks you, or asks who you are or what you can do,
@@ -198,8 +209,8 @@ Resource directory (official pages):
 
 
 def message_text(content):
-    """Pull the text out of a chat message. Gradio 6 gives a list of blocks like
-    [{"type": "text", "text": "..."}, {"type": "file", ...}]; older code gives a plain string."""
+    """Pull the text out of a chat message. A message's content may be a list of blocks like
+    [{"type": "text", "text": "..."}, {"type": "file", ...}], or a plain string."""
     if isinstance(content, str):
         return content
     if isinstance(content, dict):
@@ -236,7 +247,6 @@ def answer(question, history=None, files=None):
 
     question: the student's latest message (may be "" if they only attached a file)
     history:  earlier messages as [{"role": "user"|"assistant", "content": "..."}], oldest first.
-              Pass the same list Gradio's ChatInterface(type="messages") gives you.
     files:    optional list of file paths (images, PDF, .txt) attached to this message.
     Returns {"answer": text, "sources": [(title, link), ...]}. Step 7 calls this."""
     from google.genai import types
@@ -267,363 +277,80 @@ Student's message: {question or "(see attached file)"}"""
 
 
 # ---------------------------------------------------------------------------
-# Step 7: Gradio chat window (Engineer 3)
+# Step 7: Web server (Engineer 3) — plain HTML/CSS/JS front end in static/,
+# served by the standard library so the team never has to fight a UI
+# framework's own CSS/JS pipeline again.
 # ---------------------------------------------------------------------------
-def chat_response(message, history):
-    """Called by Gradio for each message. With multimodal=True, message is
-    {"text": "...", "files": [paths]}; history is the earlier messages."""
-    text = message.get("text", "") if isinstance(message, dict) else message
-    files = message.get("files", []) if isinstance(message, dict) else []
+STATIC_DIR = Path(__file__).parent / "static"
+HOST, PORT = "127.0.0.1", 7860
+
+
+class ChatRequestHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        pass  # keep the terminal quiet; errors still reach stderr via send_error
+
+    def _send_json(self, status, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_file(self, path):
+        try:
+            data = path.read_bytes()
+        except OSError:
+            self.send_error(404, "Not found")
+            return
+        mime = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        url_path = urllib.parse.urlsplit(self.path).path
+        rel = "index.html" if url_path in ("", "/") else url_path.lstrip("/")
+        target = (STATIC_DIR / rel).resolve()
+        if STATIC_DIR.resolve() not in target.parents and target != STATIC_DIR.resolve():
+            self.send_error(403, "Forbidden")
+            return
+        self._send_file(target)
+
+    def do_POST(self):
+        if urllib.parse.urlsplit(self.path).path != "/api/chat":
+            self.send_error(404, "Not found")
+            return
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            message = payload.get("message", "")
+            history = payload.get("history", [])
+            result = answer(message, history)
+            self._send_json(200, {"answer": result["answer"], "sources": result["sources"]})
+        except ValueError as e:  # e.g. an attached file the model can't read
+            self._send_json(400, {"error": str(e)})
+        except Exception as e:
+            print(f"Warning: /api/chat failed ({e})")
+            self._send_json(500, {"error": f"I don't know. Please contact {SDC_CONTACT}."})
+
+
+def serve():
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key or key == "paste-your-key-here":
+        raise SystemExit("Put your GEMINI_API_KEY in .env to chat.")
+    url = f"http://{HOST}:{PORT}/"
+    httpd = http.server.ThreadingHTTPServer((HOST, PORT), ChatRequestHandler)
+    print(f"Aggie Access running at {url}")
+    threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
-        result = answer(text, history, files)
-    except ValueError as e:  # e.g. unsupported or too-large file
-        return f"Sorry, I couldn't read that file: {e}"
-    response = result["answer"]
-    if result["sources"]:
-        response += "\n\n**Retrieved Sources:**\n"
-        for title, link in result["sources"]:
-            response += f"\n- [{title}]({link})"
-    return response
-
-
-def build_theme():
-    """AggieAccess colors (Andrew's design): UC Davis navy and gold."""
-    import gradio as gr
-    return gr.themes.Soft(
-        primary_hue=gr.themes.colors.amber,
-        secondary_hue=gr.themes.colors.blue,
-        neutral_hue=gr.themes.colors.slate
-    ).set(
-        body_background_fill="#071D36",
-        body_background_fill_dark="#071D36",
-        body_text_color="#FFFFFF",
-        body_text_color_dark="#FFFFFF",
-        block_background_fill="#102F50",
-        block_background_fill_dark="#102F50",
-        block_border_color="#365675",
-        block_border_color_dark="#365675",
-        block_label_text_color="#FFDF80",
-        block_label_text_color_dark="#FFDF80",
-        button_secondary_background_fill="#1A4065",
-        button_secondary_background_fill_dark="#1A4065",
-        button_secondary_text_color="#FFFFFF",
-        button_secondary_text_color_dark="#FFFFFF"
-    )
-
-
-# Page styling (Andrew's design). Passed to launch() together with the theme.
-CUSTOM_CSS = """
-
-#aggie-input .progress-bar,
-#aggie-input .progress-text,
-#aggie-input .eta-bar,
-#aggie-input .loading {
-    display: none !important;
-}
-
-body, .gradio-container {
-    background: #071D36 !important;
-    color: #FFFFFF !important;
-}
-
-.gradio-container {
-    width: 100% !important;
-    max-width: 800px !important;
-    margin: 0 auto !important;
-    padding: 20px !important;
-    box-sizing: border-box !important;
-    gap: 8px !important;
-}
-
-.gradio-container .row,
-.gradio-container .column {
-    min-width: 0 !important;
-    max-width: 100% !important;
-}
-
-#aggie-header {
-    background: linear-gradient(135deg, #022851, #164A75);
-    padding: 20px;
-    border-radius: 14px;
-    border-bottom: 4px solid #FFBF00;
-}
-
-#aggie-header h1 {
-    color: #FFFFFF !important;
-    font-size: 34px;
-    margin: 0;
-}
-
-#aggie-header p {
-    color: #FFDF80 !important;
-    font-size: 15px;
-    margin: 5px 0;
-}
-
-#aggie-header svg {
-    width: 55px;
-    height: 55px;
-}
-
-img#campus-banner {
-    display: block !important;
-    width: 100% !important;
-    height: 150px !important;
-    object-fit: cover !important;
-    object-position: center 65%;
-    border-radius: 12px;
-}
-
-#welcome {
-    text-align: center;
-    padding: 4px !important;
-}
-
-#welcome h2 {
-    color: #FFFFFF !important;
-    font-size: 28px;
-    margin: 5px 0;
-}
-
-#welcome p {
-    color: #C4D5E8 !important;
-    margin: 5px 0;
-}
-
-#aggie-chat {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-    background: #102F50 !important;
-    border: 1px solid #365675 !important;
-    border-radius: 16px !important;
-}
-
-#aggie-chat button {
-    background: #1A4065 !important;
-    color: #FFFFFF !important;
-    border-radius: 10px !important;
-}
-
-#aggie-chat button:hover {
-    background: #285780 !important;
-}
-
-#aggie-chat .message,
-#aggie-chat .prose,
-#aggie-chat p,
-#aggie-chat a {
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
-}
-
-#aggie-chat .examples {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
-}
-
-textarea {
-    background: #102F50 !important;
-    color: #FFFFFF !important;
-    font-size: 16px !important;
-}
-
-textarea::placeholder {
-    color: #B5C8DE !important;
-    opacity: 1;
-}
-
-#privacy {
-    background: #102F50;
-    border: 1px solid #365675;
-    border-radius: 12px;
-    text-align: center;
-    padding: 10px;
-    font-size: 13px;
-    color: #C4D5E8 !important;
-}
-
-#privacy strong {
-    color: #FFDF80 !important;
-}
-
-button:focus-visible,
-textarea:focus-visible {
-    outline: 3px solid #FFBF00 !important;
-    outline-offset: 3px;
-}
-
-footer {
-    display: none !important;
-}
-
-@media (max-width: 500px) {
-    #aggie-chat .examples {
-        grid-template-columns: 1fr !important;
-    }
-}
-
-#aggie-chat {
-    margin-bottom: 0 !important;
-}
-
-#aggie-input {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    padding: 4px !important;
-}
-
-#aggie-chat .examples {
-    gap: 6px !important;
-    margin: 0 !important;
-    padding: 4px !important;
-}
-
-.gradio-container .gap {
-    gap: 6px !important;
-}
-
-#privacy {
-    margin-top: 0 !important;
-}
-
-#aggie-input textarea::placeholder {
-    color: #B5C8DE !important;
-    opacity: 1 !important;
-}
-
-# ---------------------------------------------------------------------------
-# Terminal testing
-# ---------------------------------------------------------------------------
-def print_result(result):
-    print("\nBot:\n" + result["answer"])
-    if result["sources"]:
-        print("\nSources:")
-        for title, link in result["sources"]:
-            print(f"  - {title}: {link}")
-
-#aggie-input .loading,
-#aggie-input .loading-status,
-#aggie-input .progress,
-#aggie-input .generating {
-    display: none !important;
-}
-
-
-#aggie-input .wrap > .loading,
-#aggie-input .loading,
-#aggie-input .loading-status,
-#aggie-input .progress,
-#aggie-input .generating,
-#aggie-input .eta-bar,
-#aggie-input .status-tracker,
-#aggie-input .pending {
-    display: none !important;
-}
-
-"""
-
-
-EMPTY_INPUT = {"text": "", "files": []}
-
-
-def build_demo():
-    """AggieAccess page: header, campus banner, chat (with file attachments),
-    privacy notice. Layout by Andrew; chat features by Angellou."""
-    import gradio as gr
-
-    with gr.Blocks(title="AggieAccess", fill_width=True) as demo:
-        gr.HTML("""
-        <div id="aggie-header">
-            <div style="display:flex;align-items:center;gap:18px;">
-                <svg width="70" height="70" viewBox="0 0 100 100"
-                     aria-hidden="true" focusable="false">
-                    <rect width="100" height="100" rx="20" fill="#FFBF00"/>
-                    <circle cx="50" cy="50" r="37"
-                            fill="none" stroke="#022851" stroke-width="3"/>
-                    <circle cx="50" cy="27" r="7" fill="#022851"/>
-                    <path d="M26 40 L50 46 L74 40 M50 46 L50 63
-                             M50 61 L35 80 M50 61 L65 80"
-                          stroke="#022851" stroke-width="6"
-                          stroke-linecap="round" fill="none"/>
-                </svg>
-                <h1>AggieAccess</h1>
-            </div>
-            <p>UC Davis | Student Accessibility Assistant</p>
-        </div>
-        """)
-
-        gr.HTML("""
-        <img id="campus-banner"
-             src="/gradio_api/file=campus.jpg"
-             alt="Tree-lined walkways and green lawns at UC Davis">
-
-        <div id="welcome">
-            <h2>Welcome, Aggies!</h2>
-            <p>Your guide to a more accessible campus.</p>
-            <p>Explore accommodations, student services, and accessibility resources at UC Davis.</p>
-        </div>
-        """)
-
-        chat_interface = gr.ChatInterface(
-            fn=chat_response,
-            multimodal=True,  # lets students attach images, PDFs and .txt files
-            chatbot=gr.Chatbot(
-                height=250,       # tall enough to read a full answer
-                autoscroll=False,  # jump to each new answer, so follow-up questions are visible
-                elem_id="aggie-chat",
-                label="AggieAccess Assistant",
-            ),
-            textbox=gr.MultimodalTextbox(
-                elem_id="aggie-input",
-                file_types=["image", ".pdf", ".txt"],
-                file_count="multiple",
-                placeholder="Ask AggieAccess a question, or attach a file...",
-                submit_btn="Send",
-            ),
-            examples=[
-                "How do I register with the SDC?",
-                "How can I request exam accommodations?",
-                "Can I get accessible housing?",
-                "What accessibility resources does UC Davis offer?",
-            ],
-            cache_examples=False,
-        )
-
-        # After the chat is cleared, make sure the input box is empty and usable again.
-        chat_interface.chatbot.clear(
-            fn=lambda: gr.update(value=EMPTY_INPUT, interactive=True, placeholder="Ask AggieAccess a question, or attach a file..."),
-            inputs=None,
-            outputs=chat_interface.textbox,
-            queue=False,
-            show_progress="hidden",
-        )
-
-        gr.HTML("""
-        <div id="privacy">
-            <strong>Privacy Notice:</strong>
-            Please do not enter personal or medical information.
-            <br>
-            Student-developed project | Not an official SDC service.
-        </div>
-        """)
-
-    return demo
-
-
-# Always use dark mode: the navy/gold design is unreadable in light mode.
-FORCE_DARK_JS = "() => { document.body.classList.add('dark'); }"
-
-
-PLACEHOLDER_JS = '\n() => {\n    const restorePlaceholder = () => {\n        const input = document.querySelector("#aggie-input textarea");\n        if (input && !input.placeholder) {\n            input.placeholder =\n                "Ask AggieAccess a question, or attach a file...";\n        }\n    };\n\n    setInterval(restorePlaceholder, 300);\n}\n'
-
-def launch_demo():
-    build_demo().launch(theme=build_theme(), css=CUSTOM_CSS, js="() => { (" + FORCE_DARK_JS + ")(); (" + PLACEHOLDER_JS + ")(); }",
-                        allowed_paths=["campus.jpg"])
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        httpd.shutdown()
 
 
 # ---------------------------------------------------------------------------
@@ -676,8 +403,8 @@ def chat_loop():
 if __name__ == "__main__":
     key = os.environ.get("GEMINI_API_KEY", "")
     has_key = key and key != "paste-your-key-here"
-    if len(sys.argv) == 1:      # python app.py         -> Gradio chat window
-        launch_demo()
+    if len(sys.argv) == 1:      # python app.py         -> chat window in your browser
+        serve()
         raise SystemExit
     if sys.argv[1:] == ["--cli"]:  # python app.py --cli -> chat in the terminal
         if not has_key:

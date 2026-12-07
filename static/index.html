@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aggie Access</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header id="site-header">
+  <div class="header-inner">
+    <a href="#chat-heading" class="wordmark">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="7" cy="15" rx="6" ry="3.5" fill="#FFFFFF" stroke="#142B43" stroke-width="2" transform="rotate(-20 7 15)"/><ellipse cx="33" cy="15" rx="6" ry="3.5" fill="#FFFFFF" stroke="#142B43" stroke-width="2" transform="rotate(20 33 15)"/><ellipse cx="20" cy="20" rx="13" ry="12" fill="#FFFFFF" stroke="#142B43" stroke-width="2"/><path d="M10 15c1-5 6-6 8-4 1 3-3 5-6 5z" fill="#142B43"/><circle cx="15.5" cy="19" r="1.7" fill="#142B43"/><circle cx="24.5" cy="19" r="1.7" fill="#142B43"/><ellipse cx="20" cy="26" rx="8" ry="5" fill="#F6B8C4" stroke="#142B43" stroke-width="2"/><circle cx="17" cy="26" r="1" fill="#142B43"/><circle cx="23" cy="26" r="1" fill="#142B43"/></svg>
+      <span class="wordmark-text">
+        <span class="wordmark-title">Aggie Access</span>
+        <span class="wordmark-sub">Accessibility questions, answered</span>
+      </span>
+    </a>
+    <div class="header-controls">
+      <div role="group" aria-label="Text size" class="textsize-group">
+        <button type="button" class="press textsize-btn" data-size="smaller" aria-label="Smaller text" aria-pressed="false">Aa</button>
+        <button type="button" class="press textsize-btn" data-size="default" aria-label="Default text" aria-pressed="true">Aa</button>
+        <button type="button" class="press textsize-btn" data-size="larger" aria-label="Larger text" aria-pressed="false">Aa</button>
+      </div>
+      <button type="button" id="contrast-btn" class="press ctrl-btn" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+        High contrast
+      </button>
+      <button type="button" id="theme-btn" class="press ctrl-btn">
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <span class="label-to-dark">Dark mode</span><span class="label-to-light">Light mode</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="lobby">
+
+  <aside aria-label="Meet Clover" id="aside">
+    <figure class="clover-figure">
+      <div class="speech-bubble">
+        Hi, I'm Clover! I'll explain things in plain words, and you can always ask me to slow down.
+        <svg class="bubble-tail" width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M0 0 L11 13 L22 0" class="bubble-tail-fill" stroke-width="1"/><path d="M2 0 H20" class="bubble-tail-mask" stroke-width="3"/></svg>
+      </div>
+      <svg width="220" height="200" viewBox="0 0 220 200" role="img" aria-label="Clover, a cartoon cow with a black patch, pink nose and a small gold bell, smiling" class="clover-mascot">
+        <ellipse cx="110" cy="190" rx="64" ry="7" fill="#142B43" opacity="0.08"/>
+        <path d="M58 150c0-22 24-32 52-32s52 10 52 32v18c0 12-10 18-22 18H80c-12 0-22-6-22-18z" fill="#FFFFFF" stroke="#142B43" stroke-width="3.5"/>
+        <path d="M124 140c10-6 26-2 30 10 2 9-6 16-16 14-11-2-20-14-14-24z" fill="#142B43"/>
+        <path d="M84 186v-14M136 186v-14" stroke="#142B43" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M92 128q18 8 36 0" stroke="#142B43" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <circle cx="110" cy="138" r="9" fill="#FFBF00" stroke="#142B43" stroke-width="3"/>
+        <path d="M106 140h8" stroke="#142B43" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M78 40c-4-10-2-18 4-22 2 8 4 14 10 18z" fill="#FFF4D6" stroke="#142B43" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M142 40c4-10 2-18-4-22-2 8-4 14-10 18z" fill="#FFF4D6" stroke="#142B43" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="42" cy="66" rx="24" ry="12" fill="#FFFFFF" stroke="#142B43" stroke-width="3.5" transform="rotate(-22 42 66)"/>
+        <ellipse cx="44" cy="66" rx="13" ry="5.5" fill="#F6B8C4" transform="rotate(-22 44 66)"/>
+        <ellipse cx="178" cy="66" rx="24" ry="12" fill="#FFFFFF" stroke="#142B43" stroke-width="3.5" transform="rotate(22 178 66)"/>
+        <ellipse cx="176" cy="66" rx="13" ry="5.5" fill="#F6B8C4" transform="rotate(22 176 66)"/>
+        <path d="M110 30c34 0 56 22 56 52 0 24-14 42-56 42s-56-18-56-42c0-30 22-52 56-52z" fill="#FFFFFF" stroke="#142B43" stroke-width="3.5"/>
+        <path d="M70 52c8-14 26-18 34-10 4 10-6 22-20 22-10 0-17-4-14-12z" fill="#142B43"/>
+        <path d="M104 30c2-6 8-8 12-6-1 4-4 6-8 7" fill="none" stroke="#142B43" stroke-width="3" stroke-linecap="round"/>
+        <g class="blink">
+          <ellipse cx="88" cy="80" rx="6.5" ry="8" fill="#142B43"/>
+          <ellipse cx="132" cy="80" rx="6.5" ry="8" fill="#142B43"/>
+          <circle cx="90.5" cy="77" r="2.3" fill="#FFFFFF"/>
+          <circle cx="134.5" cy="77" r="2.3" fill="#FFFFFF"/>
+        </g>
+        <ellipse cx="70" cy="94" rx="8" ry="4.5" fill="#F6B8C4" opacity="0.7"/>
+        <ellipse cx="150" cy="94" rx="8" ry="4.5" fill="#F6B8C4" opacity="0.7"/>
+        <ellipse cx="110" cy="104" rx="34" ry="19" fill="#F6B8C4" stroke="#142B43" stroke-width="3.5"/>
+        <ellipse cx="98" cy="102" rx="4" ry="5" fill="#C9677D"/>
+        <ellipse cx="122" cy="102" rx="4" ry="5" fill="#C9677D"/>
+        <path d="M102 113q8 5 16 0" stroke="#142B43" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    </figure>
+
+    <nav aria-labelledby="ql-heading" class="quick-nav">
+      <h2 id="ql-heading" class="display">Start with one of these</h2>
+      <div class="quick-list">
+        <button type="button" class="press row quick-row" data-ask="How do I request accommodations?">
+          <span class="quick-row-text"><span class="quick-row-title">Request accommodations</span><span class="quick-row-desc">Clover walks you through the application</span></span>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="press row quick-row" data-ask="Can I take my midterm with extra time?">
+          <span class="quick-row-text"><span class="quick-row-title">Schedule an exam</span><span class="quick-row-desc">Book testing that uses your accommodations</span></span>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="press row quick-row" data-ask="What paperwork do I need?">
+          <span class="quick-row-text"><span class="quick-row-title">Upload documents</span><span class="quick-row-desc">What to send, and how to send it</span></span>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="press row quick-row" data-ask="Can I talk to a real person?">
+          <span class="quick-row-text"><span class="quick-row-title">Talk to a real person</span><span class="quick-row-desc">Get connected with a Disability Specialist</span></span>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </nav>
+  </aside>
+
+  <section id="chat-col" aria-labelledby="chat-heading">
+    <div class="chat-intro">
+      <h1 id="chat-heading" class="display">Welcome in. Let's figure it out together.</h1>
+      <p>Type, talk, or pick a topic. Every answer has a play button if you'd rather listen.</p>
+    </div>
+
+    <div id="chat-log" class="well" aria-live="polite" aria-label="Conversation with Clover">
+      <div class="msg bot-msg">
+        <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" class="msg-avatar"><ellipse cx="7" cy="15" rx="6" ry="3.5" fill="#FFFFFF" stroke="#142B43" stroke-width="2" transform="rotate(-20 7 15)"/><ellipse cx="33" cy="15" rx="6" ry="3.5" fill="#FFFFFF" stroke="#142B43" stroke-width="2" transform="rotate(20 33 15)"/><ellipse cx="20" cy="20" rx="13" ry="12" fill="#FFFFFF" stroke="#142B43" stroke-width="2"/><path d="M10 15c1-5 6-6 8-4 1 3-3 5-6 5z" fill="#142B43"/><circle cx="15.5" cy="19" r="1.7" fill="#142B43"/><circle cx="24.5" cy="19" r="1.7" fill="#142B43"/><ellipse cx="20" cy="26" rx="8" ry="5" fill="#F6B8C4" stroke="#142B43" stroke-width="2"/><circle cx="17" cy="26" r="1" fill="#142B43"/><circle cx="23" cy="26" r="1" fill="#142B43"/></svg>
+        <div class="bot-bubble">
+          <span class="msg-text">Hi, I'm Clover! I can help with accommodations, exams, paperwork, or finding the right person to talk to. What's on your mind?</span>
+          <button type="button" class="press listen-btn" aria-label="Read this answer aloud">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+            Listen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <button type="button" class="press chip" data-ask="I'm new here. Where do I start?">I'm new here</button>
+      <button type="button" class="press chip" data-ask="Can you explain that more simply?">Explain that more simply</button>
+      <button type="button" class="press chip" data-ask="Can you give me the steps as a list?">Give me the steps as a list</button>
+    </div>
+
+    <form id="composer-form">
+      <label for="composer-input" class="sr-only">Type a message to Clover</label>
+      <input id="composer-input" type="text" autocomplete="off" placeholder="Ask Clover anything&hellip;">
+      <button type="button" id="mic-btn" class="press" aria-label="Speak your message">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="press" id="send-btn">
+        Send
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <p class="disclaimer">Clover can make mistakes, so double-check important details with a Disability Specialist.</p>
+  </section>
+
+</main>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
