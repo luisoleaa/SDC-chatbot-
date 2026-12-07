@@ -277,5 +277,12 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .disclaimer { margin: 0; font-size: .88em; color: var(--muted); }
 
 @media (max-width: 640px) {
-    #lobby { padding: 24px 16px 48px; }
+    #lobby { padding: 24px 16px 48px; gap: 36px; }
+    #chat-log { height: 360px; }
+    #send-btn { padding: 0 14px; }
+    #send-btn .send-label { display: none; }
+}
+
+@media (max-width: 420px) {
+    #send-btn { width: 52px; padding: 0; justify-content: center; }
 }
