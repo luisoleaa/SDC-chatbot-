@@ -49,16 +49,20 @@ MAX_FILE_MB = 15
 
 _db = None
 _client = None
+_db_lock = threading.Lock()
+_client_lock = threading.Lock()
 
 
 def get_db():
     """Open the search library once and reuse it for every question."""
     global _db
     if _db is None:
-        if not os.path.isdir(DB_DIR):
-            raise SystemExit(f"No {DB_DIR}/ found. Run ingest.py first.")
-        embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
-        _db = Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
+        with _db_lock:  # the web server handles requests on separate threads
+            if _db is None:
+                if not os.path.isdir(DB_DIR):
+                    raise SystemExit(f"No {DB_DIR}/ found. Run ingest.py first.")
+                embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
+                _db = Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
     return _db
 
 
@@ -66,8 +70,10 @@ def get_client():
     """Build the Gemini client once and reuse it for every call."""
     global _client
     if _client is None:
-        from google import genai  # imported here so retrieval works without the Gemini library set up
-        _client = genai.Client()  # reads GEMINI_API_KEY from the environment
+        with _client_lock:  # the web server handles requests on separate threads
+            if _client is None:
+                from google import genai  # imported here so retrieval works without the Gemini library set up
+                _client = genai.Client()  # reads GEMINI_API_KEY from the environment
     return _client
 
 
