@@ -103,11 +103,23 @@
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
-  function speak(text) {
+  function speak(text, btn) {
     if (!("speechSynthesis" in window)) return;
+    const wasPlayingThis = btn.getAttribute("data-playing") === "true";
+    document.querySelectorAll('.listen-btn[data-playing="true"]').forEach((b) => b.setAttribute("data-playing", "false"));
     window.speechSynthesis.cancel();
+    if (wasPlayingThis) return; // second click on the same button stops it
     const utter = new SpeechSynthesisUtterance(text);
+    utter.addEventListener("end", () => btn.setAttribute("data-playing", "false"));
+    utter.addEventListener("error", () => btn.setAttribute("data-playing", "false"));
+    btn.setAttribute("data-playing", "true");
     window.speechSynthesis.speak(utter);
+  }
+
+  // the greeting message is pre-rendered in index.html, so its Listen button needs wiring too
+  const greetingListenBtn = document.querySelector(".bot-msg .listen-btn");
+  if (greetingListenBtn) {
+    greetingListenBtn.addEventListener("click", () => speak(history[0].content, greetingListenBtn));
   }
 
   function addUserMessage(text) {
@@ -144,7 +156,7 @@
     listenBtn.className = "press listen-btn";
     listenBtn.setAttribute("aria-label", "Read this answer aloud");
     listenBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Listen';
-    listenBtn.addEventListener("click", () => speak(text));
+    listenBtn.addEventListener("click", () => speak(text, listenBtn));
     bubble.appendChild(listenBtn);
 
     wrap.innerHTML = BOT_AVATAR_SVG;
