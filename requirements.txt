@@ -6,5 +6,6 @@ langchain-chroma
 sentence-transformers
 pypdf
 beautifulsoup4
+requests
 google-genai
 python-dotenv
