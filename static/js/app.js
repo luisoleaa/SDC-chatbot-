@@ -217,7 +217,9 @@
     micBtn.style.display = "none";
   } else {
     const recognizer = new SpeechRecognitionCtor();
-    recognizer.lang = "en-US";
+    // the bot replies in whatever language the student writes in (see app.py's system
+    // prompt), so transcribe in the browser's language instead of forcing English
+    recognizer.lang = navigator.language || "en-US";
     recognizer.interimResults = false;
     let listening = false;
 
