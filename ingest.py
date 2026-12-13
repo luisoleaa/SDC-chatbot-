@@ -150,17 +150,18 @@ def load_all_sources():
     return docs
 
 
-docs = load_all_sources()                                # 1. load + strip HTML/PDF text
+if __name__ == "__main__":
+    docs = load_all_sources()                                # 1. load + strip HTML/PDF text
 
-splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)
-chunks = splitter.split_documents(docs)                   # 2. chunk (metadata kept)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)
+    chunks = splitter.split_documents(docs)                   # 2. chunk (metadata kept)
 
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+    embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-if PERSIST_DIR.exists():                                  # rebuild from scratch each run,
-    shutil.rmtree(PERSIST_DIR)                             # so old/removed sources don't linger
+    if PERSIST_DIR.exists():                                  # rebuild from scratch each run,
+        shutil.rmtree(PERSIST_DIR)                             # so old/removed sources don't linger
 
-db = Chroma.from_documents(chunks, embeddings,             # 3. embed + store
-                           persist_directory=str(PERSIST_DIR))
+    db = Chroma.from_documents(chunks, embeddings,             # 3. embed + store
+                               persist_directory=str(PERSIST_DIR))
 
-print(f"Ingested {len(docs)} document(s) -> {len(chunks)} chunk(s) -> {PERSIST_DIR}/")
+    print(f"Ingested {len(docs)} document(s) -> {len(chunks)} chunk(s) -> {PERSIST_DIR}/")
