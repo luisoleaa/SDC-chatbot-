@@ -61,7 +61,7 @@
 
   // ---------------------------------------------------------------- tiny markdown-lite renderer
   function escapeHtml(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function renderInline(text) {
@@ -200,7 +200,7 @@
       const src = document.createElement("div");
       src.className = "sources-block";
       const links = sources
-        .map(([title, link]) => `<li><a href="${link}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`)
+        .map(([title, link]) => `<li><a href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`)
         .join("");
       src.innerHTML = `<strong>Sources</strong><ul>${links}</ul>`;
       bubble.appendChild(src);
