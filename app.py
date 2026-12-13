@@ -380,8 +380,11 @@ def chat_loop():
             history, pending_files = [], []
             print("(conversation cleared)\n")
             continue
-        if message.startswith("/file "):
-            path = message[len("/file "):].strip().strip("'\"")
+        if message == "/file" or message.startswith("/file "):
+            path = message[len("/file"):].strip().strip("'\"")
+            if not path:
+                print("(usage: /file <path to file>)")
+                continue
             try:
                 load_file(path)
                 pending_files.append(path)
