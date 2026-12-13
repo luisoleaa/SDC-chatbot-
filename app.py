@@ -154,10 +154,16 @@ def format_passages(passages):
 
 
 def list_sources(passages):
-    """Unique title + link for each passage used, in order, for showing under the answer."""
+    """Unique title + link for each passage used, in order, for showing under the answer.
+    Skips passages with no real page to link to (a local-only file with no source_url in
+    sources.csv), whose metadata source is just a local file path - not something to show
+    a student as a clickable link."""
     seen, sources = set(), []
     for doc, _distance in passages:
-        key = (doc.metadata.get("title", "Untitled"), doc.metadata.get("source", ""))
+        source = doc.metadata.get("source", "")
+        if not source.startswith("http"):
+            continue
+        key = (doc.metadata.get("title", "Untitled"), source)
         if key not in seen:
             seen.add(key)
             sources.append(key)
