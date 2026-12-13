@@ -82,6 +82,7 @@ def load_source(title, link, source_url=None):
         cache_path = cache_path_for(link)
         try:
             response = requests.get(link, timeout=15)
+            response.raise_for_status()   # a 404/500 error page is not real content
             response.encoding = response.apparent_encoding   # avoid mojibake when the server omits/misstates charset
             text = normalize_text(extract_main_text(response.text))
         except requests.RequestException as e:
