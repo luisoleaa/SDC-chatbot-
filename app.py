@@ -328,8 +328,8 @@ class ChatRequestHandler(http.server.BaseHTTPRequestHandler):
         if urllib.parse.urlsplit(self.path).path != "/api/chat":
             self.send_error(404, "Not found")
             return
-        length = int(self.headers.get("Content-Length", 0))
         try:
+            length = int(self.headers.get("Content-Length", 0))
             payload = json.loads(self.rfile.read(length) or b"{}")
             message = payload.get("message", "")
             history = payload.get("history", [])
