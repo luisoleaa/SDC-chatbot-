@@ -125,22 +125,33 @@ def load_source(title, link, source_url=None):
 def load_all_sources():
     docs = []
     skipped = []
+    seen_links = set()  # two rows for the same link would otherwise embed the same content twice
+
+    def record_skip(row, title, link, reason):
+        skipped.append({
+            "title": title,
+            "link": link,
+            "date_collected": row.get("date_collected", "").strip(),
+            "notes": row.get("notes", "").strip(),
+            "reason": reason,
+        })
+
     with open(SOURCES_CSV, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             title, link = row["title"].strip(), row["link"].strip()
             source_url = row.get("source_url", "").strip() or None
             if not link:
                 continue
+            if link in seen_links:
+                reason = f"duplicate: '{link}' was already loaded by an earlier row"
+                print(f"Skipping '{title}': {reason}")
+                record_skip(row, title, link, reason)
+                continue
+            seen_links.add(link)
             new_docs, skip_reason = load_source(title, link, source_url) # uses previously defined function
             docs.extend(new_docs)
             if skip_reason:
-                skipped.append({
-                    "title": title,
-                    "link": link,
-                    "date_collected": row.get("date_collected", "").strip(),
-                    "notes": row.get("notes", "").strip(),
-                    "reason": skip_reason,
-                })
+                record_skip(row, title, link, skip_reason)
 
     with open(SKIPPED_CSV, "w", newline="", encoding="utf-8") as f:   # fresh each run, not accumulated
         writer = csv.DictWriter(f, fieldnames=["title", "link", "date_collected", "reason", "notes"])
