@@ -8,8 +8,8 @@
 #   python app.py                                   opens the chat window in your browser
 #   python app.py --cli                             chat in the terminal: remembers earlier questions,
 #                                                   type  /file path/to/letter.pdf  to attach a file
-# Needs GEMINI_API_KEY: on a laptop in .env (copy .env.example), in Colab Secrets, or in
-# Hugging Face Space Secrets. Never in code.
+# Needs GEMINI_API_KEY: on a laptop in .env (copy .env.example), in Colab Secrets, or as an
+# environment variable on whatever host runs this (e.g. Render). Never in code.
 
 import csv
 import http.server
@@ -282,7 +282,10 @@ Student's message: {question or "(see attached file)"}"""
 # framework's own CSS/JS pipeline again.
 # ---------------------------------------------------------------------------
 STATIC_DIR = Path(__file__).parent / "static"
-HOST, PORT = "127.0.0.1", 7860
+# Render (and most hosts) assign the port via $PORT and expect a bind on all interfaces;
+# locally, with no $PORT set, this still opens on 127.0.0.1:7860 like before.
+HOST = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
+PORT = int(os.environ.get("PORT", 7860))
 
 
 class ChatRequestHandler(http.server.BaseHTTPRequestHandler):
@@ -346,7 +349,8 @@ def serve():
     url = f"http://{HOST}:{PORT}/"
     httpd = http.server.ThreadingHTTPServer((HOST, PORT), ChatRequestHandler)
     print(f"Aggie Access running at {url}")
-    threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    if HOST == "127.0.0.1":  # only pop open a browser tab for a local run, not on a host
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
