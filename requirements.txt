@@ -1,4 +1,5 @@
 langchain
+langchain-core
 langchain-community
 langchain-text-splitters
 langchain-huggingface
@@ -6,5 +7,6 @@ langchain-chroma
 sentence-transformers
 pypdf
 beautifulsoup4
+requests
 google-genai
 python-dotenv
